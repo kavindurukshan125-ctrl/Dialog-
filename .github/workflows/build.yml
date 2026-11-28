@@ -1,0 +1,39 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create Android project and add app files
+        run: |
+          flutter create --platforms=android --org lk.holo --project-name dialog_holo build_app
+          mkdir -p build_app/assets
+          cp main.dart build_app/lib/main.dart
+          cp packages.json build_app/assets/packages.json
+          cp icon.png build_app/assets/icon.png
+          cp icon_fg.png build_app/assets/icon_fg.png
+          cp icon_bg.png build_app/assets/icon_bg.png
+          cp pubspec.yaml build_app/pubspec.yaml
+          sed -i 's/android:label="[^"]*"/android:label="Dialog Holo"/' build_app/android/app/src/main/AndroidManifest.xml
+      - name: Build release APK
+        working-directory: build_app
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons
+          flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dialog-Holo-APK
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
